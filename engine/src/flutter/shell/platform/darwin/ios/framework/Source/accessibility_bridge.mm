@@ -66,6 +66,17 @@ AccessibilityBridge::~AccessibilityBridge() {
   clearState();
 }
 
+void AccessibilityBridge::SetViewController(
+    FlutterViewController* view_controller,
+    __weak FlutterPlatformViewsController* platform_views_controller) {
+  if (view_controller_ != view_controller) {
+    view_controller_.viewIfLoaded.accessibilityElements = nil;
+  }
+  view_controller_ = view_controller;
+  platform_views_controller_ = platform_views_controller;
+  UpdateAccessibilityElementsForViewController();
+}
+
 UIView<UITextInput>* AccessibilityBridge::textInputView() {
   return [[platform_view_->GetOwnerViewController().engine textInputPlugin] textInputView];
 }
@@ -158,10 +169,7 @@ void AccessibilityBridge::UpdateSemantics(
   SemanticsObject* lastAdded = nil;
 
   if (root) {
-    if (!view_controller_.view.accessibilityElements) {
-      view_controller_.view.accessibilityElements =
-          @[ [root accessibilityContainer] ?: [NSNull null] ];
-    }
+    UpdateAccessibilityElementsForViewController();
     NSMutableArray<SemanticsObject*>* newRoutes = [[NSMutableArray alloc] init];
     [root collectRoutes:newRoutes];
     // Finds the last route that is not in the previous routes.
@@ -204,6 +212,10 @@ void AccessibilityBridge::UpdateSemantics(
 
   for (SemanticsObject* object in objects_.allValues) {
     [object accessibilityBridgeDidFinishUpdate];
+  }
+
+  if (!view_controller_) {
+    return;
   }
 
   if (!ios_delegate_->IsFlutterViewControllerPresentingModalViewController(view_controller_)) {
@@ -371,6 +383,15 @@ void AccessibilityBridge::HandleEvent(NSDictionary<NSString*, id>* annotatedEven
 
 fml::WeakPtr<AccessibilityBridge> AccessibilityBridge::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
+}
+
+void AccessibilityBridge::UpdateAccessibilityElementsForViewController() {
+  UIView* view = view_controller_.viewIfLoaded;
+  if (!view) {
+    return;
+  }
+  SemanticsObject* root = objects_[@(kRootNodeId)];
+  view.accessibilityElements = root ? @[ [root accessibilityContainer] ?: [NSNull null] ] : nil;
 }
 
 void AccessibilityBridge::clearState() {

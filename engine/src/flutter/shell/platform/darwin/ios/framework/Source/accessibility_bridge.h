@@ -27,8 +27,9 @@ namespace flutter {
 class PlatformViewIOS;
 
 /**
- * An accessibility instance is bound to one `FlutterViewController` and
- * `FlutterView` instance.
+ * An accessibility instance is bound to the `FlutterEngine` through
+ * `PlatformViewIOS` and can be rebound to sequential `FlutterViewController`
+ * and `FlutterView` instances.
  *
  * It helps populate the UIView's accessibilityElements property from Flutter's
  * semantics nodes.
@@ -53,6 +54,8 @@ class AccessibilityBridge final : public AccessibilityBridgeIos {
                       std::unique_ptr<IosDelegate> ios_delegate = nullptr);
   ~AccessibilityBridge();
 
+  void SetViewController(FlutterViewController* view_controller,
+                         __weak FlutterPlatformViewsController* platform_views_controller);
   void UpdateSemantics(flutter::SemanticsNodeUpdates nodes,
                        const flutter::CustomAccessibilityActionUpdates& actions);
   void HandleEvent(NSDictionary<NSString*, id>* annotatedEvent);
@@ -79,6 +82,7 @@ class AccessibilityBridge final : public AccessibilityBridgeIos {
   void clearState();
 
  private:
+  void UpdateAccessibilityElementsForViewController();
   SemanticsObject* GetOrCreateObject(int32_t id, flutter::SemanticsNodeUpdates& updates);
   SemanticsObject* FindNextFocusableIfNecessary();
   // Finds the first focusable SemanticsObject rooted at the parent. This includes the parent itself
